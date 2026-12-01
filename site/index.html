@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#211644">
+  <meta name="description" content="Follow a container image from kubectl apply to confidential execution. Explore how Conceal prepares, seals, stores, and delivers images for containerd and CRI-O.">
+  <title>Conceal — Follow the image</title>
+  <link rel="icon" href="./conceal-logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./tour.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#explorer">Skip to architecture explorer</a>
+  <aside class="development-banner" aria-label="Project development status"><strong>NOT MERGED UPSTREAM</strong><span>Both integrations are experimental and under heavy development. None of this work is merged upstream.</span></aside>
+
+  <main>
+    <section class="hero wrap" aria-labelledby="hero-title">
+      <div class="hero-copy"><p class="eyebrow"><svg class="tiny-seal" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M12 1v22M1 12h22M4 4l16 16M4 20L20 4"/></svg> PREPARE ONCE. KEEP IT SEALED.</p>
+        <h1 id="hero-title">Prepare inside a TEE.<br><span>Reuse sealed layers.</span></h1>
+        <p class="intro">Conceal prepares container images once and reuses sealed layers across authorized workloads.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true"><span class="art-label label-a">OCI IMAGE</span><div class="art-visual"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="image-stack"><i></i><i></i><i></i><img src="./conceal-logo.svg" alt=""></div><span class="orbit-dot"></span></div><span class="art-label label-b">SEALED FOR THE JOURNEY</span></div>
+    </section>
+
+    <section id="explorer" class="explorer wrap" aria-labelledby="explorer-title">
+      <h2 id="explorer-title" class="sr-only">Follow the image</h2>
+      <div class="tour-toolbar"><div class="segmented" role="group" aria-label="Runtime integration"><button data-runtime="containerd" aria-pressed="true">containerd</button><button data-runtime="crio" aria-pressed="false">CRI-O</button></div><div class="playback"><button id="play" class="plain" aria-label="Play guided tour">▶ Play tour</button><button id="overview" class="plain" aria-pressed="false">Full trust map</button></div></div>
+      <p id="integration-note" class="integration-note">containerd integration · CRI image-service wrapper + proxy snapshotter · Kata Containers</p>
+
+      <div class="tour-layout">
+        <nav class="chapters" aria-label="Journey stages"><ol id="chapters"></ol></nav>
+        <div class="tour-main">
+          <div class="step-brief"><h3 id="stage-title"></h3><p id="stage-brief"></p><code id="stage-command"></code></div>
+          <div class="scene-shell">
+            <div class="scene-top"><span><i class="signal" aria-hidden="true"></i> <span id="scene-label">KUBERNETES / SUBMIT</span></span><span id="step-counter">01 / 10</span></div>
+            <svg id="architecture" viewBox="0 0 920 500" role="group" aria-label="Interactive architecture map. Select a component to explore its stage."></svg>
+            <div class="scene-bottom"><span id="packet-label">Pod manifest + RuntimeClass</span><span class="diagram-key"><i></i> Untrusted host software <i></i> Explicit trust boundary</span></div>
+          </div>
+          <div class="trust-summary"><strong>Host: untrusted</strong><span>Pink enclosures: trusted boundaries</span><span>Host storage: ciphertext + visible metadata</span></div>
+          <div class="stage-controls"><button id="previous" class="plain">Previous</button><span id="progress-label">Submit a workload</span><button id="next" class="next">Next stage <span aria-hidden="true">＋</span></button></div>
+          <details id="inspect-step" class="inspect-step"><summary>Inspect this step <span>Config, handoff &amp; security details</span></summary>
+          <div id="stage-detail" class="stage-detail">
+            <article class="explanation"><p class="eyebrow">DEVELOPMENT BRANCHES · UNMERGED</p><p id="stage-description"></p><div class="boundary-note"><span aria-hidden="true">◈</span><p id="stage-boundary"></p></div><a id="stage-source" class="text-link" href="https://github.com/conceal-images/conceal">Source documentation</a></article>
+            <section class="config-panel" aria-labelledby="config-heading"><div class="config-tabs" role="tablist" aria-label="Stage details"><button role="tab" id="config-tab" aria-selected="true" aria-controls="config-view" tabindex="0">Configuration</button><button role="tab" id="handoff-tab" aria-selected="false" aria-controls="handoff-view" tabindex="-1">What crosses here</button></div><div id="config-view" role="tabpanel" aria-labelledby="config-tab"><div class="file-bar"><span id="config-heading"></span></div><pre tabindex="0"><code id="config-code"></code></pre><p class="snippet-note">Illustrative configuration excerpt.</p></div><div id="handoff-view" role="tabpanel" aria-labelledby="handoff-tab" hidden><p class="eyebrow">THE HANDOFF</p><h4 id="handoff-title"></h4><p id="handoff-description"></p><dl id="handoff-facts"></dl></div></section>
+          </div>
+          </details>
+        </div>
+      </div>
+      <p id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+    </section>
+
+  </main>
+  <noscript><div class="no-script">Enable JavaScript to explore the interactive architecture walkthrough.</div></noscript>
+</body>
+</html>
