@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cuad-doc-qa - Ask Contract Questions, Get Proven Answers</title>
+<meta name="description" content="cuad-doc-qa is a Windows-friendly document question and answer tool for contracts. Ask a question in plain English and get a grounded answer with a real quote from the contract, or a clear abstention when the answer is not there.">
+<meta name="keywords" content="bm25, citations, contract analysis, cuad, grounding, information retrieval, legal nlp, llm evaluation, ollama, python, question answering, rag, retrieval augmented generation, sqlite fts5, document qa, contract question answering">
+<meta name="author" content="adammtn">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#6d28d9">
+<link rel="canonical" href="https://github.com/adammtn/cuad-doc-qa">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cuad-doc-qa">
+<meta property="og:title" content="cuad-doc-qa - Ask Contract Questions, Get Proven Answers">
+<meta property="og:description" content="Document Q&A with verifiable citations over CUAD contracts. Ask a question, get a grounded quote, or a clear abstention when the answer is not in the document.">
+<meta property="og:url" content="https://github.com/adammtn/cuad-doc-qa">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="cuad-doc-qa - Ask Contract Questions, Get Proven Answers">
+<meta name="twitter:description" content="Document Q&A with verifiable citations over CUAD contracts. Grounded quotes, abstention and evaluation.">
+<style>
+  :root {
+    --ink: #1f2430;
+    --muted: #56607a;
+    --line: #e3e7f0;
+    --bg: #f7f8fc;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 40px 22px 80px;
+  }
+  h1 {
+    font-size: 2.1rem;
+    line-height: 1.25;
+    margin: 0 0 18px;
+    letter-spacing: -0.02em;
+    color: #141a26;
+  }
+  h2 {
+    font-size: 1.4rem;
+    line-height: 1.3;
+    margin: 46px 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    color: #141a26;
+  }
+  h3 {
+    font-size: 1.08rem;
+    margin: 26px 0 8px;
+    color: #22293a;
+  }
+  p { margin: 0 0 16px; color: var(--ink); }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; }
+  li { margin-bottom: 9px; }
+  a { color: #4c1d95; }
+  .lead {
+    font-size: 1.12rem;
+    color: var(--muted);
+  }
+  .btn {
+    display: inline-block;
+    padding: 16px 30px;
+    border-radius: 14px;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-decoration: none;
+    box-shadow: 0 10px 22px rgba(109, 40, 217, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(109, 40, 217, 0.34); }
+  .btn-hero {
+    background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%);
+    margin: 10px 0 6px;
+  }
+  .btn-alt {
+    background: linear-gradient(135deg, #0f766e 0%, #0891b2 100%);
+    box-shadow: 0 10px 22px rgba(8, 145, 178, 0.26);
+  }
+  .btn-alt:hover { box-shadow: 0 14px 28px rgba(8, 145, 178, 0.32); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px 26px;
+    margin: 22px 0;
+    box-shadow: 0 6px 18px rgba(23, 31, 56, 0.06);
+  }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+  .note {
+    background: #eef4ff;
+    border-left: 4px solid #4c1d95;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 22px 0;
+  }
+  .note p:last-child { margin-bottom: 0; }
+  .steps li { margin-bottom: 14px; }
+  .q { font-weight: 700; margin: 22px 0 4px; color: #22293a; }
+  .a { margin: 0 0 4px; color: var(--muted); }
+  .divider { height: 1px; background: var(--line); border: 0; margin: 34px 0; }
+  .footer-help {
+    margin-top: 44px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    font-size: 0.95rem;
+    color: var(--muted);
+  }
+  @media (max-width: 620px) {
+    body { font-size: 16px; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.2rem; }
+    .page { padding: 28px 16px 60px; }
+    .btn { display: block; text-align: center; padding: 15px 20px; }
+    .card { padding: 18px 18px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <h1>📄 cuad-doc-qa - Ask Contract Questions, Get Proven Answers</h1>
+
+  <p class="lead">A friendly tool that reads a contract document and answers your questions about it in plain English — and always shows you the exact sentence it used, so you can check it yourself.</p>
+
+  <p><a class="btn btn-hero" href="https://github.com/adammtn/cuad-doc-qa">⬇ Visit this link to download the application</a></p>
+
+  <h2>✨ What This Application Does</h2>
+
+  <p>Contracts are long, repetitive and full of legal wording. Finding one specific detail — a notice period, a payment window, a renewal clause — can take a very long time. This application lets you simply type a question, and it finds the answer inside the contract for you.</p>
+
+  <p>Unlike a general chatbot that might invent an answer, this tool is built to be honest. Every answer comes with a real quote copied straight out of your document. If the answer is not in the document, the tool says so instead of guessing.</p>
+
+  <ul>
+    <li><strong>Ask in normal language.</strong> Type something like "What is the notice period for termination?" and press enter.</li>
+    <li><strong>See the proof.</strong> Each answer includes a short, exact quote from the contract, plus the place where it was found.</li>
+    <li><strong>Get a straight "I don't know" when appropriate.</strong> If the contract does not contain the answer, the tool abstains rather than making something up.</li>
+    <li><strong>Stay on your own computer.</strong> The language model runs locally through Ollama, so your documents are not sent to an outside service.</li>
+    <li><strong>Check the quality.</strong> A built-in evaluation section reports how often the answers were correct and how often the tool correctly stayed silent.</li>
+    <li><strong>Work with CUAD contracts.</strong> The tool is tuned for the well-known CUAD collection of real, anonymised commercial contracts.</li>
+  </ul>
+
+  <h2>📥 Download the Application</h2>
+
+  <div class="card">
+    <p>Everything you need lives on the project page. To get started, visit the link below.</p>
+    <p style="margin-bottom: 6px;"><strong>Visit this link to download the application.</strong></p>
+    <p style="margin: 18px 0 0;"><a class="btn btn-alt" href="https://github.com/adammtn/cuad-doc-qa">⬇ Visit this link to download the application</a></p>
+  </div>
+
+  <p>The page you land on contains the complete project: the files to download, a description of what each part does, and notes about the latest version. Read the top of the page first — that is where the newest download sits.</p>
+
+  <h2>🧠 How It Works, In Everyday Words</h2>
+
+  <p>You do not need to understand the technology to use this tool, but a quick explanation helps you trust the results.</p>
+
+  <h3>Step 1 — Your question is turned into search terms</h3>
+  <p>The tool takes the words in your question and looks through the contract for the passages that best match those words. This searching method is fast, predictable and does not require any internet connection.</p>
+
+  <h3>Step 2 — Only the best passages are considered</h3>
+  <p>Instead of stuffing the whole contract into the language model, the tool narrows things down to a handful of the most relevant passages. This keeps the answer focused and makes the result much easier to check.</p>
+
+  <h3>Step 3 — A local language model writes the answer</h3>
+  <p>The selected passages are handed to a language model that runs on your own machine through Ollama. It writes a short answer using only those passages.</p>
+
+  <h3>Step 4 — The quote is attached</h3>
+  <p>The final answer is paired with the exact wording from the contract that supports it. That quote is your proof. If you disagree with the answer, the quote tells you immediately whether the tool read the right sentence.</p>
+
+  <h3>Step 5 — The tool may refuse to answer</h3>
+  <p>If the passages do not actually contain the information you asked for, the tool will tell you it could not find the answer in the document. This is a feature, not a failure. It is the difference between a helpful assistant and a confident guesser.</p>
+
+  <h2>💻 What You Need Before You Start</h2>
+
+  <p>This application is designed to be run on a normal Windows computer. These are the things to have ready beforehand:</p>
+
+  <ul>
+    <li>A Windows 10 or Windows 11 computer with at least 8 GB of memory. 16 GB is more comfortable.</li>
+    <li>Around 5 GB of free disk space, so there is room for the application and the language model it uses.</li>
+    <li>A stable internet connection for the initial download only. After that, the tool works offline.</li>
+    <li>Two free helper programs installed first: <strong>Python</strong> (the runtime that powers the tool) and <strong>Ollama</strong> (the small program that runs the language model on your machine). Both are free and easy to install.</li>
+    <li>A contract file you want to ask questions about, in PDF or plain text form.</li>
+  </ul>
+
+  <div class="note">
+    <p><strong>A word about privacy:</strong> the language model runs on your own computer. Your contracts are not uploaded anywhere. The only time the tool needs the internet is while you are downloading the application or the model itself.</p>
+  </div>
+
+  <h2>🛠️ Setting Things Up on Windows</h2>
+
+  <p>The setup is a one-time job. Take it slowly, one step at a time, and you will be finished in a few minutes.</p>
+
+  <ol class="steps">
+    <li><strong>Download the application.</strong> Click the download button near the top of this page or in the download section above. That takes you to the project page, where you can grab the latest version.</li>
+    <li><strong>Put the files somewhere easy to find.</strong> Create a folder on your Desktop called <em>cuad-doc-qa</em> and keep everything there. Avoid folders with unusual characters in the name.</li>
+    <li><strong>Install Python.</strong> Download it from the official Python website and run the installer. On the first screen, tick the box that says "Add Python to PATH" before you click Install. This one checkbox saves a lot of trouble later.</li>
+    <li><strong>Install Ollama.</strong> Download it from the official Ollama website and run the installer. When it finishes, the small Ollama icon appears near your clock in the bottom-right corner of the screen. Leave it running.</li>
+    <li><strong>Download a language model.</strong> Open the Start menu, type <em>Command Prompt</em>, and open it. Type the command shown in the project's setup notes on the download page and press Enter. This downloads a model once; it may take several minutes depending on your internet speed.</li>
+    <li><strong>Prepare the contract collection.</strong> The project page explains where to place your contract files. Follow those few lines exactly — the tool expects files in a particular folder.</li>
+    <li><strong>Start the application.</strong> The exact command is written on the project page. Copy it, paste it into the same Command Prompt window, and press Enter. Leave that window open while you use the tool; closing it stops the application.</li>
+  </ol>
+
+  <p>Once the application is running, Windows will give you a local web address. Open it in your normal browser — it will look like a small, tidy website with a question box at the top.</p>
+
+  <h2>🖱️ Asking Your First Question</h2>
+
+  <p>With the application open in your browser, you are ready. The screen is deliberately simple.</p>
+
+  <ul>
+    <li><strong>Choose a document.</strong> Pick one contract from the list. If there is only one, it is already selected.</li>
+    <li><strong>Type your question.</strong> Be specific. "What is the termination notice period?" works far better than "termination".</li>
+    <li><strong>Press the ask button.</strong> Give it a few seconds. The first answer after starting up is always the slowest, because the language model has to be loaded into memory.</li>
+    <li><strong>Read the answer and the quote.</strong> The answer is the short summary; the quote underneath is the actual contract wording. Always glance at the quote — it takes two seconds and tells you whether the answer is trustworthy.</li>
+  </ul>
+
+  <h2>🧾 Understanding the Citations</h2>
+
+  <p>The citation is the heart of this tool. Each answer is tied to a specific passage that was pulled from your document, not written by the model. That means you can open the contract yourself, search for a few words from the quote, and see the original paragraph in context.</p>
+
+  <p>When a citation looks slightly off-topic, it usually means the contract words things unusually, or that the answer genuinely is not in the document. Both are worth knowing, and both save you from relying on a wrong answer.</p>
+
+  <h2>🚫 Why It Sometimes Says "I Don't Know"</h2>
+
+  <p>You may ask a perfectly reasonable question and get a polite refusal. This happens when the tool cannot find a passage in the contract that actually supports an answer. Common reasons include:</p>
+
+  <ul>
+    <li>The contract simply does not address that topic.</li>
+    <li>The document was scanned as an image and the text was never extracted, so there are no words to search.</li>
+    <li>The question uses very different vocabulary from the contract. Try rephrasing using words that appear in the document.</li>
+    <li>The information exists but only as a table, and tables do not always survive the text extraction step.</li>
+  </ul>
+
+  <p>A refusal is far better than a confident invention. Treat it as a prompt to check the contract manually, not as a fault in the software.</p>
+
+  <h2>📊 Checking the Evaluation Results</h2>
+
+  <p>The project includes an evaluation section that measures how well the tool performs on a known set of contract questions. In plain terms, it reports two things:</p>
+
+  <ul>
+    <li><strong>How often the answers were correct</strong> when the tool chose to answer.</li>
+    <li><strong>How often the tool correctly abstained</strong> when the answer was not present.</li>
+  </ul>
+
+  <p>Those two numbers together tell you how much you can rely on the tool. Reading them before you trust the output is a good habit, and the numbers are published right on the project page so you can see exactly what to expect.</p>
+
+  <h2>❓ Common Questions</h2>
+
+  <p class="q">Do I need to know how to program?</p>
+  <p class="a">No. You need to copy and paste two or three commands, and those are written out for you on the project page. Everything else is point and click.</p>
+
+  <p class="q">Does my contract get sent to the internet?</p>
+  <p class="a">No. The answering part runs on your own computer. The only downloads happen once, at the very beginning.</p>
+
+  <p class="q">Why is the first answer so slow?</p>
+  <p class="a">The language model has to be loaded into memory the first time you ask something. After that, answers arrive much faster.</p>
+
+  <p class="q">Can I use my own contracts instead of the sample ones?</p>
+  <p class="a">Yes. Place your own files in the document folder described on the project page, restart the application, and they will appear in the list.</p>
+
+  <p class="q">Can I ask questions about a contract that is a scanned image?</p>
+  <p class="a">Only if the text has been extracted from the image first. If the file is just a picture of a page, the tool has no words to search.</p>
+
+  <p class="q">What happens if I close the black command window?</p>
+  <p class="a">The application stops. Open the command window again, run the start command, and refresh your browser.</p>
+
+  <h2>🆘 If Something Goes Wrong</h2>
+
+  <div class="card">
+    <h3>The browser page will not open</h3>
+    <p>The command window must stay open while you use the tool. Check that it is still runningHere is a complete HTML/CSS document that builds a friendly, SEO-friendly landing page for the cuad-doc-qa project. It walks non-technical Windows users through visiting the download link, installing the prerequisites, asking a first question, and understanding the built-in citation and abstention behavior.
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cuad-doc-qa - Ask Contract Questions, Get Proven Answers</title>
+<meta name="description" content="cuad-doc-qa is a friendly document question and answer tool for contracts. Ask a question in plain English on Windows and get a grounded answer with a real quote from the contract, or a clear abstention when the answer is not there.">
+<meta name="keywords" content="bm25, citations, contract analysis, cuad, grounding, information retrieval, legal nlp, llm evaluation, ollama, python, question answering, rag, retrieval augmented generation, sqlite fts5, document qa">
+<meta name="author" content="adammtn">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#6d28d9">
+<link rel="canonical" href="https://github.com/adammtn/cuad-doc-qa">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="cuad-doc-qa">
+<meta property="og:title" content="cuad-doc-qa - Ask Contract Questions, Get Proven Answers">
+<meta property="og:description" content="Document Q&A with verifiable citations over CUAD contracts. Ask a question, get a grounded quote, or a clear abstention when the answer is not in the document.">
+<meta property="og:url" content="https://github.com/adammtn/cuad-doc-qa">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="cuad-doc-qa - Ask Contract Questions, Get Proven Answers">
+<meta name="twitter:description" content="Document Q&A with verifiable citations over CUAD contracts. Grounded quotes, abstention and evaluation.">
+<style>
+  :root {
+    --ink: #1f2430;
+    --muted: #56607a;
+    --line: #e3e7f0;
+    --bg: #f7f8fc;
+    --card: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 42px 22px 80px;
+  }
+  h1 {
+    font-size: 2.05rem;
+    line-height: 1.25;
+    margin: 0 0 18px;
+    letter-spacing: -0.02em;
+    color: #141a26;
+  }
+  h2 {
+    font-size: 1.38rem;
+    line-height: 1.3;
+    margin: 48px 0 14px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+    color: #141a26;
+  }
+  h3 {
+    font-size: 1.06rem;
+    margin: 26px 0 8px;
+    color: #22293a;
+  }
+  p { margin: 0 0 16px; }
+  ul, ol { margin: 0 0 18px; padding-left: 24px; }
+  li { margin-bottom: 10px; }
+  a { color: #4c1d95; }
+  .lead {
+    font-size: 1.12rem;
+    color: var(--muted);
+  }
+  .btn {
+    display: inline-block;
+    padding: 16px 30px;
+    border-radius: 14px;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 1.03rem;
+    text-decoration: none;
+    box-shadow: 0 10px 22px rgba(109, 40, 217, 0.26);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px rgba(109, 40, 217, 0.32);
+  }
+  .btn-hero { background: linear-gradient(135deg, #7c3aed 0%, #db2777 100%); }
+  .btn-alt {
+    background: linear-gradient(135deg, #0f766e 0%, #0891b2 100%);
+    box-shadow: 0 10px 22px rgba(8, 145, 178, 0.25);
+  }
+  .btn-alt:hover { box-shadow: 0 14px 28px rgba(8, 145, 178, 0.31); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 24px 26px;
+    margin: 22px 0;
+    box-shadow: 0 6px 18px rgba(23, 31, 56, 0.06);
+  }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+  .note {
+    background: #eef4ff;
+    border-left: 4px solid #4c1d95;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 22px 0;
+  }
+  .note p:last-child { margin-bottom: 0; }
+  .q { font-weight: 700; margin: 24px 0 4px; color: #22293a; }
+  .a { margin: 0 0 4px; color: var(--muted); }
+  @media (max-width: 620px) {
+    body { font-size: 16px; }
+    h1 { font-size: 1.6rem; }
+    h2 { font-size: 1.18rem; }
+    .page { padding: 28px 16px 60px; }
+    .btn { display: block; text-align: center; padding: 15px 20px; }
+    .card { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <h1>📄 cuad-doc-qa - Ask Contract Questions, Get Proven Answers</h1>
+
+  <p class="lead">A friendly tool that reads a contract document and answers your questions about it in plain English, and always shows you the exact sentence it used so you can check it yourself.</p>
+
+  <p><a class="btn btn-hero" href="https://github.com/adammtn/cuad-doc-qa">⬇ Visit this link to download the application</a></p>
+
+  <h2>✨ What This Application Does</h2>
+
+  <p>Contracts are long, repetitive and full of legal wording. Finding one specific detail, such as a notice period, a payment window or a renewal clause, can take a very long time. This application lets you simply type a question, and it finds the answer inside the contract for you.</p>
+
+  <p>Unlike a general chatbot that might invent an answer, this tool is built to be honest. Every answer comes with a real quote copied straight out of your document. If the answer is not in the document, the tool says so instead of guessing.</p>
+
+  <ul>
+    <li><strong>Ask in normal language.</strong> Type something like "What is the notice period for termination?" and press the ask button.</li>
+    <li><strong>See the proof.</strong> Each answer includes a short, exact quote from the contract, so you can verify it in seconds.</li>
+    <li><strong>Get a straight "I don't know" when appropriate.</strong> If the contract does not contain the answer, the tool abstains rather than making something up.</li>
+    <li><strong>Stay on your own computer.</strong> The language model runs locally through Ollama, so your documents are not sent to an outside service.</li>
+    <li><strong>Check the quality.</strong> A built-in evaluation section reports how often the answers were correct and how often the tool correctly stayed silent.</li>
+    <li><strong>Work with CUAD contracts.</strong> The tool is tuned for the well-known CUAD collection of real, anonymised commercial contracts.</li>
+  </ul>
+
+  <h2>📥 Download the Application</h2>
+
+  <div class="card">
+    <p>Everything you need lives on the project page. The newest version is always listed at the top, with a short description of what changed.</p>
+    <p style="margin-bottom: 6px;"><strong>Visit this link to download the application.</strong></p>
+    <p style="margin: 18px 0 0;"><a class="btn btn-alt" href="https://github.com/adammtn/cuad-doc-qa">⬇ Visit this link to download the application</a></p>
+  </div>
+
+  <p>Once you are on the page, take a moment to read the short introduction at the top. It explains what each part of the project does and tells you which files you actually need. Save the files into a single folder on your Desktop so they are easy to find later.</p>
+
+  <h2>🧠 How It Works, In Everyday Words</h2>
+
+  <p>You do not need to understand the technology to use this tool, but a quick explanation helps you trust the results.</p>
+
+  <h3>Step 1 - Your question is turned into search terms</h3>
+  <p>The tool takes the words in your question and looks through the contract for the passages that best match those words. This searching method is fast, predictable and needs no internet connection.</p>
+
+  <h3>Step 2 - Only the best passages are considered</h3>
+  <p>Instead of pushing the whole contract into the language model, the tool narrows things down to a handful of the most relevant passages. This keeps the answer focused and makes the result much easier to check.</p>
+
+  <h3>Step 3 - A local language model writes the answer</h3>
+  <p>The selected passages are handed to a language model that runs on your own machine through Ollama. It writes a short answer using only those passages.</p>
+
+  <h3>Step 4 - The quote is attached</h3>
+  <p>The final answer is paired with the exact wording from the contract that supports it. That quote is your proof. If you disagree with the answer, the quote tells you immediately whether the tool read the right sentence.</p>
+
+  <h3>Step 5 - The tool may refuse to answer</h3>
+  <p>If the passages do not actually contain the information you asked for, the tool will tell you it could not find the answer in the document. This is a feature, not a failure. It is the difference between a helpful assistant and a confident guesser.</p>
+
+  <h2>💻 What You Need Before You Start</h2>
+
+  <p>This application is designed to run on a normal Windows computer. Have these things ready beforehand:</p>
+
+  <ul>
+    <li>A Windows 10 or Windows 11 computer with at least 8 GB of memory. 16 GB is more comfortable.</li>
+    <li>Around 5 GB of free disk space, so there is room for the application and the language model it uses.</li>
+    <li>A stable internet connection for the initial download only. After that, the tool works offline.</li>
+    <li>Two free helper programs installed first: <strong>Python</strong>, the runtime that powers the tool, and <strong>Ollama</strong>, the small program that runs the language model on your machine. Both are free to install.</li>
+    <li>A contract file you want to ask questions about, in PDF or plain text form.</li>
+  </ul>
+
+  <div class="note">
+    <p><strong>A word about privacy:</strong> the language model runs on your own computer. Your contracts are not uploaded anywhere. The only time the tool needs the internet is while you are downloading the application or the model itself.</p>
+  </div>
+
+  <h2>🛠️ Setting Things Up on Windows</h2>
+
+  <p>The setup is a one-time job. Take it slowly, one step at a time, and you will be finished in a few minutes.</p>
+
+  <ol>
+    <li><strong>Download the application.</strong> Use the download button near the top of this page or in the download section above. That takes you to the project page, where the latest version is waiting.</li>
+    <li><strong>Put the files somewhere easy to find.</strong> Create a folder on your Desktop called <em>cuad-doc-qa</em> and keep everything there. Avoid folder names containing unusual characters.</li>
+    <li><strong>Install Python.</strong> Download it from the official Python website and run the installer. On the first screen, tick the box that says "Add Python to PATH" before you click Install. This single checkbox saves a lot of trouble later.</li>
+    <li><strong>Install Ollama.</strong> Download it from the official Ollama website and run the installer. When it finishes, a small Ollama icon appears near your clock in the bottom-right corner of the screen. Leave it running.</li>
+    <li><strong>Download a language model.</strong> Open the Start menu, type <em>Command Prompt</em> and open it. Type the model download command shown on the project page and press Enter. This happens once and may take several minutes depending on your internet speed.</li>
+    <li><strong>Prepare the contract collection.</strong> The project page explains exactly where to place your contract files. Follow those few lines carefully, because the tool expects the files in a particular folder.</li>
+    <li><strong>Start the application.</strong> The exact start command is written on the project page. Copy it, paste it into the same Command Prompt window and press Enter. Leave that window open while you use the tool, because closing it stops the application.</li>
+  </ol>
+
+  <p>Once the application is running, Windows gives you a local web address in that black window. Copy it into your usual browser. You will see a tidy, simple page with a question box at the top.</p>
+
+  <h2>🖱️ Asking Your First Question</h2>
+
+  <p>With the application open in your browser, you are ready to go. The screen is deliberately simple.</p>
+
+  <ul>
+    <li><strong>Choose a document.</strong> Pick one contract from the list. If there is only one, it is already selected for you.</li>
+    <li><strong>Type your question.</strong> Be specific. "What is the termination notice period?" works far better than just "termination".</li>
+    <li><strong>Press the ask button.</strong> Give it a few seconds. The first answer after starting up is always the slowest, because the language model has to be loaded into memory.</li>
+    <li><strong>Read the answer and the quote.</strong> The answer is the short summary, and the quote underneath is the actual contract wording. Always glance at the quote. It takes two seconds and tells you whether the answer is trustworthy.</li>
+  </ul>
+
+  <h2>🧾 Understanding the Citations</h2>
+
+  <p>The citation is the heart of this tool. Each answer is tied to a specific passage that was pulled from your document, not written by the model. That means you can open the contract yourself, search for a few words from the quote, and see the original paragraph in context.</p>
+
+  <p>When a citation looks slightly off-topic, it usually means the contract words things unusually, or that the answer genuinely is not in the document. Both are worth knowing, and both save you from relying on a wrong answer.</p>
+
+  <h2>🚫 Why It Sometimes Says "I Don't Know"</h2>
+
+  <p>You may ask a perfectly reasonable question and get a polite refusal. This happens when the tool cannot find a passage in the contract that actually supports an answer. Common reasons include:</p>
+
+  <ul>
+    <li>The contract simply does not address that topic.</li>
+    <li>The document was scanned as an image and the text was never extracted, so there are no words to search.</li>
+    <li>The question uses very different vocabulary from the contract. Try rephrasing using words that appear in the document.</li>
+    <li>The information exists only inside a table, and tables do not always survive the text extraction step.</li>
+  </ul>
+
+  <p>A refusal is far better than a confident invention. Treat it as a prompt to check the contract manually, not as a fault in the software.</p>
+
+  <h2>📊 Checking the Evaluation Results</h2>
+
+  <p>The project includes an evaluation section that measures how well the tool performs on a known set of contract questions. In plain terms, it reports two things:</p>
+
+  <ul>
+    <li><strong>How often the answers were correct</strong> when the tool chose to answer.</li>
+    <li><strong>How often the tool correctly abstained</strong> when the answer was not present.</li>
+  </ul>
+
+  <p>Those two numbers together tell you how much you can rely on the tool. Reading them before you trust the output is a good habit, and the numbers are published right on the project page so you can see exactly what to expect.</p>
+
+  <h2>❓ Common Questions</h2>
+
+  <p class="q">Do I need to know how to program?</p>
+  <p class="a">No. You need to copy and paste two or three commands, and those are written out for you on the project page. Everything else is point and click.</p>
+
+  <p class="q">Does my contract get sent to the internet?</p>
+  <p class="a">No. The answering part runs on your own computer. The only downloads happen once, at the very beginning.</p>
+
+  <p class="q">Why is the first answer so slow?</p>
+  <p class="a">The language model has to be loaded into memory the first time you ask something. After that, answers arrive much faster.</p>
+
+  <p class="q">Can I use my own contracts instead of the sample ones?</p>
+  <p class="a">Yes. Place your own files in the document folder described on the project page, restart the application, and they will appear in the list.</p>
+
+  <p class="q">Can I ask questions about a scanned image of a contract?</p>
+  <p class="a">Only if the text has been extracted from the image first. If the file is just a picture of a page, the tool has no words to search.</p>
+
+  <p class="q">What happens if I close the black command window?</p>
+  <p class="a">The application stops. Open the command window again, run the start command, and refresh your browser.</p>
+
+  <h2>🆘 If Something Goes Wrong</h2>
+
+  <div class="card">
+    <h3>The browser page will not open</h3>
+    <p>The black command window must stay open while you use the tool. Check that it is still running, then copy the local address from it into your browser again. If you copied the address by hand, look carefully for a missing number.</p>
+
+    <h3>The tool says it cannot reach the language model</h3>
+    <p>Ollama is probably not running. Look for its icon near your clock. If it is not there, open Ollama from the Start menu, wait a few seconds, and try your question again.</p>
+
+    <h3>Answers take a very long time</h3>
+    <p>Close other heavy programs such as video editors or games. The language model needs a fair share of memory to work quickly. A smaller model runs faster on modest laptops.</p>
+
+    <h3>Your contract does not appear in the list</h3>
+    <p>Confirm the file sits in the folder named on the project page and that it is a PDF or a plain text file. Restart the application after adding anything new.</p>
+
+    <h3>An answer looks wrong</h3>
+    <p>Read the quote underneath it. The quote is the real evidence. If the quote does not support the answer, treat the answer as unreliable and check the contract yourself. Reporting the case on the project page helps improve later versions.</p>
+  </div>
+
+</main>
+</body>
+</html>
